@@ -33,6 +33,7 @@ jobs:
         run: |
           npx cap add android
           npx capacitor-assets generate --android
+          node setup-android.js
           npx cap sync android
 
       - name: Version und feste Signatur eintragen

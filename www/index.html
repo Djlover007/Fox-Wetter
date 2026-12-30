@@ -43,6 +43,8 @@ h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.05
 .msg{text-align:center;color:var(--muted);padding:32px 8px}
 .note{font-size:12px;color:var(--muted);text-align:center;margin:16px 8px}
 </style>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="fox.css">
 </head>
 <body>
 <main>
@@ -54,9 +56,19 @@ h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.05
 <button id="go">Suchen</button>
 <div class="sug" id="sug" hidden></div>
 </div>
+<div id="warns"></div>
 <div id="out"><div class="msg">Lade …</div></div>
-<p class="note">Daten: Open-Meteo.com</p>
+<div id="push"></div>
+<p class="note">Wetter: Open-Meteo.com · Warnungen: Deutscher Wetterdienst über Bright Sky<br>Design by Mr.Fox</p>
 </main>
+<div id="radar" role="dialog" aria-label="Regenradar" hidden>
+<div class="rhead"><b id="rname">Regenradar</b><button id="rclose" aria-label="Schließen">✕</button></div>
+<div id="map"></div>
+<div class="rctl"><p class="rtime" id="rtime"></p><div><button id="rplay" aria-label="Abspielen">▶</button><input id="rslide" type="range" min="0" max="0" step="1" aria-label="Uhrzeit"></div><p class="rinfo" id="rinfo"></p></div>
+</div>
+<script src="leaflet/leaflet.js"></script>
+<script src="fox.js"></script>
+<script src="extras.js"></script>
 <script src="version.js"></script>
 <script>
 var REPO="Djlover007/Fox-Wetter";
@@ -66,19 +78,27 @@ function $(id){return document.getElementById(id)}
 function code(c){return CODES[c]||["❓","Unbekannt"]}
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
 
+var loadNr=0;
 function load(place){
+  var nr=++loadNr;
   try{localStorage.setItem("wetter_place",JSON.stringify(place))}catch(e){}
   $("out").innerHTML='<div class="msg">Lade …</div>';
+  $("warns").innerHTML="";
+  var wbox=document.createElement("div");$("warns").appendChild(wbox);
+  FoxExtra.warnings(place,wbox);FoxExtra.pushBox(place,$("push"));
   var url="https://api.open-meteo.com/v1/forecast?latitude="+place.lat+"&longitude="+place.lon+
-    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m"+
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_gusts_10m,is_day"+
     "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7";
   fetch(url).then(function(r){return r.json()}).then(function(d){
-    var c=d.current,k=code(c.weather_code),h="";
-    h+='<section class="hero"><div class="ico">'+k[0]+'</div><div class="temp">'+Math.round(c.temperature_2m)+'°</div>'+
+    if(nr!==loadNr)return;
+    var c=d.current,k=code(c.weather_code),h="",o=Fox.pick(c);
+    if(c.is_day===0&&c.weather_code<=1)k=["🌙",k[1]];
+    h+='<section class="hero">'+Fox.scene(o)+'<p class="tip">'+esc(o.tip)+'</p><div class="now"><div class="ico">'+k[0]+'</div><div class="temp">'+Math.round(c.temperature_2m)+'°</div></div>'+
        '<div class="desc">'+esc(place.name)+' · '+k[1]+'</div><div class="grid">'+
        '<div>Gefühlt<b>'+Math.round(c.apparent_temperature)+'°</b></div>'+
        '<div>Wind<b>'+Math.round(c.wind_speed_10m)+' km/h</b></div>'+
        '<div>Feuchte<b>'+c.relative_humidity_2m+' %</b></div></div>'+
+       '<button class="btn" id="radarbtn">Regenradar öffnen</button>'+
        '<a class="more" target="_blank" rel="noopener" href="https://www.wetteronline.de/suche?q='+encodeURIComponent(place.name)+'">Auf WetterOnline ansehen</a></section>';
     h+='<h2>7-Tage-Vorhersage</h2><section class="days">';
     d.daily.time.forEach(function(t,i){
@@ -88,7 +108,9 @@ function load(place){
          '</span><span class="m">'+Math.round(d.daily.temperature_2m_min[i])+'° / <b>'+Math.round(d.daily.temperature_2m_max[i])+'°</b></span></div>';
     });
     $("out").innerHTML=h+'</section>';
+    $("radarbtn").onclick=function(){FoxExtra.open(place)};
   }).catch(function(){
+    if(nr!==loadNr)return;
     $("out").innerHTML='<div class="msg">Wetterdaten konnten nicht geladen werden. Bitte Internetverbindung prüfen.</div>';
   });
 }
@@ -168,6 +190,7 @@ checkUpdate();
 
 var saved=DEFAULT;
 try{var s=localStorage.getItem("wetter_place");if(s)saved=JSON.parse(s)}catch(e){}
+FoxExtra.init();
 load(saved);
 </script>
 </body>
