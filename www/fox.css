@@ -70,3 +70,4 @@
 @keyframes fall{to{transform:translateY(300px)}}
 @media (prefers-reduced-motion:reduce){.scene *{animation:none!important}.drop,.flake{display:none}}
 .upd[hidden]{display:none}.upd{margin-bottom:12px}
+.warn a{color:var(--accent)}

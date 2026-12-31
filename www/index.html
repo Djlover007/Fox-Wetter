@@ -52,14 +52,14 @@ h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.05
 <div id="upd" class="upd" hidden><span>Neue Version verfügbar</span><a id="updlink" target="_blank" rel="noopener" href="#">Aktualisieren</a></div>
 <div class="search">
 <input id="q" type="search" placeholder="PLZ oder Ort …" autocomplete="off" enterkeyhint="search">
-<select id="cc"><option value="DE">DE</option><option value="AT">AT</option><option value="CH">CH</option><option value="">Alle</option></select>
+<select id="cc"><option value="DE">DE</option><option value="AT">AT</option><option value="CH">CH</option><option value="FR">FR</option><option value="IT">IT</option><option value="ES">ES</option><option value="NL">NL</option><option value="BE">BE</option><option value="LU">LU</option><option value="DK">DK</option><option value="PL">PL</option><option value="CZ">CZ</option><option value="SE">SE</option><option value="NO">NO</option><option value="">Alle</option></select>
 <button id="go">Suchen</button>
 <div class="sug" id="sug" hidden></div>
 </div>
 <div id="warns"></div>
 <div id="out"><div class="msg">Lade …</div></div>
 <div id="push"></div>
-<p class="note">Wetter: Open-Meteo.com · Warnungen: Deutscher Wetterdienst über Bright Sky<br>Design by Mr.Fox</p>
+<p class="note">Wetter: Open-Meteo.com · Warnungen: Deutscher Wetterdienst über Bright Sky, im Ausland <a href="https://meteoalarm.org/" target="_blank" rel="noopener" style="color:inherit">MeteoAlarm/EUMETNET</a> (CC BY 4.0, gekürzt und übersetzt)<br>Design by Mr.Fox</p>
 </main>
 <div id="radar" role="dialog" aria-label="Regenradar" hidden>
 <div class="rhead"><b id="rname">Regenradar</b><button id="rclose" aria-label="Schließen">✕</button></div>
@@ -73,7 +73,7 @@ h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.05
 <script>
 var REPO="Djlover007/Fox-Wetter";
 var CODES={0:["☀️","Klar"],1:["🌤️","Überwiegend klar"],2:["⛅","Teils bewölkt"],3:["☁️","Bedeckt"],45:["🌫️","Nebel"],48:["🌫️","Reifnebel"],51:["🌦️","Leichter Niesel"],53:["🌦️","Niesel"],55:["🌦️","Starker Niesel"],56:["🌧️","Gefrierender Niesel"],57:["🌧️","Gefrierender Niesel"],61:["🌧️","Leichter Regen"],63:["🌧️","Regen"],65:["🌧️","Starker Regen"],66:["🌧️","Gefrierender Regen"],67:["🌧️","Gefrierender Regen"],71:["🌨️","Leichter Schneefall"],73:["🌨️","Schneefall"],75:["❄️","Starker Schneefall"],77:["❄️","Schneegriesel"],80:["🌦️","Leichte Schauer"],81:["🌦️","Schauer"],82:["⛈️","Heftige Schauer"],85:["🌨️","Schneeschauer"],86:["🌨️","Schneeschauer"],95:["⛈️","Gewitter"],96:["⛈️","Gewitter mit Hagel"],99:["⛈️","Gewitter mit Hagel"]};
-var DEFAULT={name:"Berlin",lat:52.52,lon:13.41};
+var DEFAULT={name:"Berlin",lat:52.52,lon:13.41,cc:"DE"};
 function $(id){return document.getElementById(id)}
 function code(c){return CODES[c]||["❓","Unbekannt"]}
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
@@ -85,7 +85,7 @@ function load(place){
   $("out").innerHTML='<div class="msg">Lade …</div>';
   $("warns").innerHTML="";
   var wbox=document.createElement("div");$("warns").appendChild(wbox);
-  FoxExtra.warnings(place,wbox);FoxExtra.pushBox(place,$("push"));
+  FoxExtra.start(place,wbox,$("push"),function(p){try{localStorage.setItem("wetter_place",JSON.stringify(p))}catch(e){}});
   var url="https://api.open-meteo.com/v1/forecast?latitude="+place.lat+"&longitude="+place.lon+
     "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_gusts_10m,is_day"+
     "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7";
@@ -122,7 +122,7 @@ function showResults(list){
   list.forEach(function(p){
     var el=document.createElement("div");
     el.innerHTML=esc(p.label)+' <small>'+esc(p.sub)+'</small>';
-    el.onclick=function(){s.hidden=true;$("q").value="";load({name:p.name,lat:p.lat,lon:p.lon})};
+    el.onclick=function(){s.hidden=true;$("q").value="";load({name:p.name,lat:p.lat,lon:p.lon,cc:p.cc})};
     s.appendChild(el);
   });
   s.hidden=false;
@@ -141,7 +141,7 @@ function searchPlz(plz){
       d.places.forEach(function(p){
         out.push({label:d["post code"]+" "+p["place name"],name:p["place name"],
           sub:[p.state,d["country abbreviation"]].filter(Boolean).join(", "),
-          lat:parseFloat(p.latitude),lon:parseFloat(p.longitude)});
+          lat:parseFloat(p.latitude),lon:parseFloat(p.longitude),cc:d["country abbreviation"]});
       });
     });
     return out;
@@ -153,7 +153,7 @@ function searchName(q){
   .then(function(r){return r.json()}).then(function(d){
     return (d.results||[]).map(function(p){
       var plz=p.postcodes&&p.postcodes.length?p.postcodes[0]+" ":"";
-      return {label:plz+p.name,name:p.name,sub:[p.admin1,p.country].filter(Boolean).join(", "),lat:p.latitude,lon:p.longitude};
+      return {label:plz+p.name,name:p.name,sub:[p.admin1,p.country].filter(Boolean).join(", "),lat:p.latitude,lon:p.longitude,cc:p.country_code};
     });
   }).catch(function(){return []});
 }

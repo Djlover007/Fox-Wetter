@@ -10,6 +10,7 @@ import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -53,6 +54,37 @@ public class FoxWarnPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** Warnungen außerhalb Deutschlands für die Anzeige in der App. */
+    @PluginMethod
+    public void europe(PluginCall call) {
+        final String cc = call.getString("cc", ""), codes = call.getString("codes", "");
+        final Double lat = call.getDouble("lat"), lon = call.getDouble("lon");
+        if (lat == null || lon == null) {
+            call.reject("Ort fehlt");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                JSArray l = new JSArray();
+                for (EuropeWarn.Item w : WarnWorker.europe(cc, codes, lat, lon)) {
+                    JSObject o = new JSObject();
+                    o.put("event", w.event);
+                    o.put("severity", w.severity);
+                    o.put("level", WarnWorker.color(w.severity));
+                    o.put("area", w.area);
+                    o.put("onset", w.onset);
+                    o.put("expires", w.expires);
+                    l.put(o);
+                }
+                JSObject r = new JSObject();
+                r.put("alerts", l);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Warnungen nicht erreichbar");
+            }
+        }).start();
+    }
+
     @PluginMethod
     public void setPlace(PluginCall call) {
         if (!save(call)) return;
@@ -82,6 +114,7 @@ public class FoxWarnPlugin extends Plugin {
         SharedPreferences.Editor e = p.edit();
         if (!key.equals(p.getString("place", ""))) e.clear(); // anderer Ort: alte Meldungen vergessen
         e.putString("place", key).putString("lat", "" + lat).putString("lon", "" + lon);
+        e.putString("cc", call.getString("cc", "DE")).putString("codes", call.getString("codes", ""));
         e.putString("name", call.getString("name", "")).apply();
         return true;
     }
