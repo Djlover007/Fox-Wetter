@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FoxWarnPlugin.class);
+        registerPlugin(FoxDevicePlugin.class);
         super.onCreate(savedInstanceState);
         // Zurück-Taste schließt zuerst das Regenradar, dann die App
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

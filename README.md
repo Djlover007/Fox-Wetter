@@ -3,6 +3,7 @@
 Live-Wetter mit PLZ- und Ortssuche (Open-Meteo, Zippopotam; kein API-Key nötig).
 
 Mit dabei: der Wetter-Fuchs (`www/fox.js`), Regenradar und Unwetterwarnungen (`www/extras.js`) und Meldungen aufs Handy (`native/`, eingebaut durch `setup-android.js`).
+Lizenzabfrage: `www/lizenz.js` und `www/foxkey.js` (gebaut im Repo Fox-Rechnung, Ordner `lizenz/`).
 Quellen: Open-Meteo, Deutscher Wetterdienst (Radar und Warnungen, Warnungen über Bright Sky), MeteoAlarm (Warnungen im übrigen Europa; Regionsumrisse in `www/regionen.json`), RainViewer (Radar außerhalb Deutschlands), BKG TopPlusOpen (Karte).
 
 ## APK und automatische Updates

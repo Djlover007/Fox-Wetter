@@ -71,3 +71,9 @@
 @media (prefers-reduced-motion:reduce){.scene *{animation:none!important}.drop,.flake{display:none}}
 .upd[hidden]{display:none}.upd{margin-bottom:12px}
 .warn a{color:var(--accent)}
+#lic{position:fixed;inset:0;z-index:2000;background:var(--bg);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(28px + env(safe-area-inset-top,0px)) 20px 28px;text-align:center}
+#lic h2{margin:0;font-size:23px}#lic p{margin:0;color:var(--muted)}#lic #licmsg{color:var(--text);min-height:1.5em}
+.licfox .fox{height:170px;width:auto;overflow:visible}
+#licdev{font-size:24px;font-weight:700;letter-spacing:.05em;user-select:text}
+#lic textarea{width:100%;max-width:380px;box-sizing:border-box;border:0;border-radius:14px;padding:14px;font:16px system-ui,sans-serif;background:var(--card);color:var(--text);resize:none}
+#lic .btn{max-width:380px;width:100%;margin:0}#lic .b2{border:0;border-radius:12px;min-height:46px;padding:0 18px;font:600 16px system-ui,sans-serif;background:var(--chip);color:var(--text)}
